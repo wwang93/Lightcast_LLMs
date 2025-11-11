@@ -1,0 +1,124 @@
+---
+title: "23-24"
+author: "Wei Wang"
+date: "2025-10-29"
+output: html_document
+---
+
+```{r}
+str(year23_24_LLMs)
+colnames(year23_24_LLMs)
+```
+
+```{r}
+library(dplyr)
+library(lubridate)
+
+LLMs_clean2 <- year23_24_LLMs %>%
+  mutate(
+    POSTED = as.Date(POSTED),
+    STATE_NAME = toupper(STATE_NAME),
+    COMPANY_NAME = toupper(COMPANY_NAME),
+    avg_salary = ifelse(!is.na(SALARY_FROM) & !is.na(SALARY_TO),
+                        (SALARY_FROM + SALARY_TO)/2, NA)
+  ) %>%
+  filter(!is.na(POSTED))
+
+```
+
+```{r}
+LLMs_monthly2 <- LLMs_clean2 %>%
+  mutate(month = floor_date(POSTED, "month")) %>%
+  group_by(month) %>%
+  summarise(n_posts = n())
+
+library(ggplot2)
+ggplot(LLMs_monthly2, aes(x = month, y = n_posts)) +
+  geom_line() +
+  geom_point() +
+  labs(title = "Monthly Trend of Job Postings Mentioning LLMs (2023-2024)",
+       x = "Month", y = "Number of Postings")
+
+```
+
+```{r}
+LLMs_geo2 <- LLMs_clean2 %>%
+  group_by(STATE_NAME) %>%
+  summarise(n_posts = n()) %>%
+  arrange(desc(n_posts)) %>%
+  head(15)
+
+ggplot(LLMs_geo2, aes(x = reorder(STATE_NAME, n_posts), y = n_posts)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Top States Posting LLM-related Jobs (2023-2024)",
+       x = "State", y = "Postings")
+
+```
+```{r}
+LLMs_industry2 <- LLMs_clean2 %>%
+  group_by(LIGHTCAST_SECTORS_NAME) %>%
+  summarise(n_posts = n()) %>%
+  arrange(desc(n_posts)) %>%
+  head(10)
+
+ggplot(LLMs_industry2, aes(x = reorder(LIGHTCAST_SECTORS_NAME, n_posts), y = n_posts)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Top Industries Hiring for LLM-related Roles (2023-2024)",
+       x = "Industry Sector", y = "Postings")
+
+```
+
+```{r}
+LLMs_company2 <- LLMs_clean2 %>%
+  group_by(COMPANY_NAME) %>%
+  summarise(n_posts = n()) %>%
+  arrange(desc(n_posts)) %>%
+  head(20)
+
+ggplot(LLMs_company, aes(x = reorder(COMPANY_NAME, n_posts), y = n_posts)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Top Companies Hiring for LLM-related Positions (2024)",
+       x = "Company", y = "Number of Postings")
+
+```
+
+
+
+```{r}
+LLMs_clean2 %>%
+  group_by(MIN_EDULEVELS_NAME, JOB_SENIORITY_NAME) %>%
+  summarise(count = n()) %>%
+  tidyr::spread(JOB_SENIORITY_NAME, count, fill = 0)
+
+```
+
+```{r}
+library(tidyverse)
+library(tidytext)
+
+skills_df2 <- LLMs_clean2 %>%
+  select(ID, SKILLS_NAME) %>%
+  filter(!is.na(SKILLS_NAME)) %>%
+  mutate(SKILLS_NAME = str_split(SKILLS_NAME, ",")) %>%
+  unnest(SKILLS_NAME)
+
+# calculate skill co-occurrences
+library(widyr)
+skill_pairs2 <- skills_df2 %>%
+  pairwise_count(SKILLS_NAME, ID, sort = TRUE, upper = FALSE)
+
+head(skill_pairs2, 20)
+
+```
+
+
+```{r}
+LLMs_edu2 <- LLMs_clean2 %>%
+  filter(grepl("education|learning|curriculum|edtech", BODY, ignore.case = TRUE))
+
+nrow(LLMs_edu2)
+
+```
